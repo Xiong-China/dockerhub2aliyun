@@ -1,4 +1,4 @@
-# Docker Hub to AliYun Cloud ACR
+# Docker Hub to ACR
 
 ## 简体中文
 
