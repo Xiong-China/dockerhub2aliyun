@@ -1,10 +1,10 @@
-name: Sync container images to Alibaba Cloud ACR
+name: 同步容器镜像到阿里云 ACR
 
 on:
   workflow_dispatch:
     inputs:
       architecture:
-        description: "Target Linux architecture"
+        description: "目标 Linux 架构"
         required: true
         type: choice
         default: amd64
@@ -21,15 +21,15 @@ concurrency:
 
 jobs:
   prepare:
-    name: Read image list and resolve repository names
+    name: 读取镜像清单并解析仓库名称
     runs-on: ubuntu-latest
     outputs:
       images: ${{ steps.list.outputs.images }}
     steps:
-      - name: Check out repository
+      - name: 检出仓库
         uses: actions/checkout@v7
 
-      - name: Build image matrix
+      - name: 构建镜像矩阵
         id: list
         shell: bash
         run: |
@@ -56,7 +56,7 @@ jobs:
                   source_path = source_path.rsplit(":", 1)[0] if "/" not in source_path else source_path[:-(len(last))] + last.rsplit(":", 1)[0]
               source_path = source_path.strip("/")
               if not source_path:
-                  raise ValueError(f"Invalid image reference: {image}")
+                  raise ValueError(f"无效的镜像引用：{image}")
               key = f"{registry}/{source_path}".lower()
               parts = source_path.lower().split("/")
               registry_label = "dockerhub" if registry == "docker.io" else clean(registry.replace(".", "-").replace(":", "-"))
@@ -71,10 +71,9 @@ jobs:
               images.append({"image": image, "key": key})
 
           if not images:
-              raise SystemExit("images.txt contains no images.")
+              raise SystemExit("images.txt 中没有可用的镜像。")
 
-          # Resolve names by starting with the final path component. Only
-          # colliding repositories gain one more parent component at a time.
+          # 先使用路径最后一级作为名称；只有发生重名时才逐级增加上级路径。
           repos = {}
           for item in images:
               key = item["key"]
@@ -106,8 +105,7 @@ jobs:
                           info["depth"] += 1
                           changed = True
               if not changed:
-                  # Extremely rare sanitization/registry collisions: deterministic
-                  # suffix as a final guard, after exhausting parent path names.
+                  # 极少数规范化/注册表名冲突：在穷尽上级路径后，使用确定性后缀兜底。
                   for keys in collisions:
                       for key in keys:
                           info = repos[key]
@@ -121,7 +119,7 @@ jobs:
                   name = f"{name[:55].rstrip('-._')}-{hashlib.sha256(key.encode()).hexdigest()[:8]}"
               info["final"] = name
 
-          # Ensure truncation did not introduce a collision.
+          # 确保截断后不会产生新的重名。
           final_groups = defaultdict(list)
           for key, info in repos.items():
               final_groups[info["final"]].append(key)
@@ -139,7 +137,7 @@ jobs:
           PY
 
   sync:
-    name: "Sync ${{ matrix.image }} -> ${{ matrix.repo_name }} (${{ inputs.architecture }})"
+    name: "同步 ${{ matrix.image }} -> ${{ matrix.repo_name }}（${{ inputs.architecture }}）"
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -149,7 +147,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.images) }}
     steps:
-      - name: Ensure Skopeo is installed
+      - name: 确保已安装 Skopeo
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -159,7 +157,7 @@ jobs:
           fi
           skopeo --version
 
-      - name: Copy selected platform to ACR
+      - name: 将指定平台镜像复制到 ACR
         shell: bash
         env:
           SOURCE_IMAGE: ${{ matrix.image }}
@@ -169,7 +167,7 @@ jobs:
           ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
           ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
           ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
-          # Optional: set both to reduce Docker Hub anonymous pull limits.
+          # 可选：两项都配置可降低 Docker Hub 匿名拉取限制。
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
@@ -177,7 +175,7 @@ jobs:
 
           for name in ACR_REGISTRY ACR_NAMESPACE ACR_USERNAME ACR_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing required GitHub Secret: ${name}"
+              echo "::error::缺少必需的 GitHub Secret：${name}"
               exit 1
             fi
           done
@@ -185,7 +183,7 @@ jobs:
           case "$TARGET_ARCH" in
             amd64|arm64) ;;
             *)
-              echo "::error::Unsupported target architecture: $TARGET_ARCH"
+              echo "::error::不支持的目标架构：$TARGET_ARCH"
               exit 1
               ;;
           esac
@@ -217,26 +215,25 @@ jobs:
 
           repo_name="$TARGET_REPO"
           if (( ${#repo_name} < 2 || ${#repo_name} > 64 )); then
-            echo "::error::Generated ACR repository name is outside the 2-64 character limit: $repo_name"
+            echo "::error::生成的 ACR 仓库名超出 2-64 字符限制：$repo_name"
             exit 1
           fi
 
           destination="docker://${ACR_REGISTRY}/${ACR_NAMESPACE}/${repo_name}:${tag}"
-          echo "Source: $image"
-          echo "Destination: ${destination#docker://}"
-          echo "Platform: linux/$TARGET_ARCH"
-          echo "Copy mode: one platform only; Docker V2 Schema 2 manifest"
+          echo "源镜像：$image"
+          echo "目标地址：${destination#docker://}"
+          echo "目标平台：linux/$TARGET_ARCH"
+          echo "复制模式：仅单个平台；Docker V2 Schema 2 清单"
 
-          # Do not use --all: ACR Personal Edition rejects some auxiliary
-          # OCI manifests included in multi-architecture indexes.
+          # 不要使用 --all：ACR 个人版会拒绝多架构索引中包含的某些辅助 OCI 清单。
           skopeo --override-os linux --override-arch "$TARGET_ARCH" copy \
             --format v2s2 --retry-times 2 --authfile "$AUTH_FILE" \
             "docker://$image" "$destination"
 
           {
-            echo "## Image sync succeeded"
+            echo "## 镜像同步成功"
             echo
-            echo "- Source: $image"
-            echo "- Destination: ${ACR_REGISTRY}/${ACR_NAMESPACE}/${repo_name}:${tag}"
-            echo "- Platform: linux/$TARGET_ARCH"
+            echo "- 源镜像：$image"
+            echo "- 目标地址：${ACR_REGISTRY}/${ACR_NAMESPACE}/${repo_name}:${tag}"
+            echo "- 目标平台：linux/$TARGET_ARCH"
           } >> "$GITHUB_STEP_SUMMARY"

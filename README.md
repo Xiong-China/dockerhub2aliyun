@@ -43,7 +43,7 @@
 
    `ACR_REGISTRY` 可以填写控制台提供的主机名，也可以填写带 `https://` 的地址。请以 ACR 控制台显示的地址为准。不要将密码或 Token 写入仓库文件。
 
-3. 打开仓库的 **Actions** 页面，选择 **Sync container images to Alibaba Cloud ACR**，点击 **Run workflow**。
+3. 打开仓库的 **Actions** 页面，选择 **同步容器镜像到阿里云 ACR**，点击 **Run workflow**。
 4. 选择目标架构（`amd64` 或 `arm64`），然后启动工作流。
 5. 在 Actions 运行详情中查看各个镜像任务的状态和日志。
 
