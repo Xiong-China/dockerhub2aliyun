@@ -1,4 +1,4 @@
-# Docker Hub to Alibaba Cloud ACR
+# Docker Hub to AliYun Cloud ACR
 
 ## 简体中文
 
@@ -24,25 +24,25 @@
    ghcr.io/fish2018/pansou-web:latest
    portainer/portainer-ce:latest
    ```
-
 2. 在 GitHub 仓库打开 **Settings → Secrets and variables → Actions**，添加以下 Repository secrets：
 
-   | Secret | 说明 |
-   |---|---|
-   | `ACR_REGISTRY` | ACR 实例的 Registry 地址或主机名 |
-   | `ACR_NAMESPACE` | ACR 命名空间 |
-   | `ACR_USERNAME` | ACR 登录用户名 |
-   | `ACR_PASSWORD` | ACR 登录密码 |
+
+   | Secret          | 说明                             |
+   | --------------- | -------------------------------- |
+   | `ACR_REGISTRY`  | ACR 实例的 Registry 地址或主机名 |
+   | `ACR_NAMESPACE` | ACR 命名空间                     |
+   | `ACR_USERNAME`  | ACR 登录用户名                   |
+   | `ACR_PASSWORD`  | ACR 登录密码                     |
 
    可选：配置 Docker Hub 登录凭据，以降低匿名拉取限制：
 
-   | Secret | 说明 |
-   |---|---|
-   | `DOCKERHUB_USERNAME` | Docker Hub 用户名 |
-   | `DOCKERHUB_TOKEN` | Docker Hub Access Token |
+
+   | Secret               | 说明                    |
+   | -------------------- | ----------------------- |
+   | `DOCKERHUB_USERNAME` | Docker Hub 用户名       |
+   | `DOCKERHUB_TOKEN`    | Docker Hub Access Token |
 
    `ACR_REGISTRY` 可以填写控制台提供的主机名，也可以填写带 `https://` 的地址。请以 ACR 控制台显示的地址为准。不要将密码或 Token 写入仓库文件。
-
 3. 打开仓库的 **Actions** 页面，选择 **同步容器镜像到阿里云 ACR**，点击 **Run workflow**。
 4. 选择目标架构（`amd64` 或 `arm64`），然后启动工作流。
 5. 在 Actions 运行详情中查看各个镜像任务的状态和日志。
@@ -63,13 +63,14 @@
 
 例如：
 
-| 源镜像 | 无冲突时的目标仓库名 |
-|---|---|
-| `henrygd/beszel:latest` | `beszel` |
-| `bililive/recorder:latest` | `recorder` |
-| `cloudnas/clouddrive2:latest` | `clouddrive2` |
-| `ghcr.io/fish2018/pansou-web:latest` | `pansou-web` |
-| `portainer/portainer-ce:latest` | `portainer-ce` |
+
+| 源镜像                               | 无冲突时的目标仓库名 |
+| ------------------------------------ | -------------------- |
+| `henrygd/beszel:latest`              | `beszel`             |
+| `bililive/recorder:latest`           | `recorder`           |
+| `cloudnas/clouddrive2:latest`        | `clouddrive2`        |
+| `ghcr.io/fish2018/pansou-web:latest` | `pansou-web`         |
+| `portainer/portainer-ce:latest`      | `portainer-ce`       |
 
 如果以后同时加入 `team-a/nginx:latest` 和 `team-b/nginx:latest`，目标仓库名会从原本的 `nginx` 自动扩展为 `team-a-nginx` 和 `team-b-nginx`。
 
