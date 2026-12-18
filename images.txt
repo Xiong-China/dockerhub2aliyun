@@ -11,3 +11,4 @@ openlistteam/openlist:latest
 portainer/portainer-ce:latest
 cloudflare/cloudflared:latest
 neosmemo/memos:stable
+ghcr.io/poemmisty/cfdata-web
